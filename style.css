@@ -360,7 +360,7 @@ footer small {font:500 .9rem var(--mono)}
 .index-item span:last-child {text-align:right;font-family:var(--mono)}
 .index-item strong {font-size:clamp(1rem,1.5vw,2rem);font-weight:530;letter-spacing:-.02em}
 .index-item img {width:100%;height:64px;object-fit:contain;object-position:0 50%}
-.index-item img[src*="portraits"] {object-fit:cover;object-position:50% 35%}
+.index-item.album img {object-fit:cover;object-position:50% 35%}
 .return {margin-top:44px;text-decoration:underline;text-underline-offset:6px}
 @media(hover:hover) {
   #nav a:hover,.social-top:hover,.index-link:hover,.red-link:hover,footer a:hover,#language:hover,.index-item:hover strong {color:#d03b0c}

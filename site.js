@@ -58,13 +58,52 @@
     if (text) element.textContent = text;
     return element;
   };
-  function createImage(work, lazy = false) {
+  // Browser lazy loading can fetch several screens on a slow connection.
+  // Keep the near-viewport fetch window small even when the page is tall.
+  const compact = matchMedia('(max-width: 760px)');
+  const fast = (src, w) => 'assets/fast/' + w + '/' + src.split('/').pop();
+  const cover = work => {
+    if (compact.matches) return fast(work.cover,768);
+    if (work.category === 'film' || work.id === 'transition') {
+      return innerWidth > 1900 ? work.cover : fast(work.cover,1280);
+    }
+    return innerWidth > 1440 ? work.cover : fast(work.cover,768);
+  };
+  function reveal(img) {
+    if (!img.dataset.src) return;
+    img.src = img.dataset.src;
+    delete img.dataset.src;
+  }
+  const nearby = window.IntersectionObserver && new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const target = entry.target;
+      nearby.unobserve(target);
+      if (target.tagName === 'IMG') reveal(target);
+      else target.querySelectorAll('img[data-src]').forEach(reveal);
+    }
+  }, {rootMargin:'260px 0px'});
+  function loadNear(img, src) {
+    if (nearby) {
+      img.dataset.src = src;
+      nearby.observe(img);
+    } else {
+      img.loading = 'lazy';
+      img.src = src;
+    }
+  }
+  function createImage(work, lazy = false, src = work.cover || work.src) {
     const img = new Image();
     img.alt = local(work.alt || work.title) || '';
     img.draggable = false;
-    if (lazy) img.loading = 'lazy';
+    img.decoding = 'async';
+    const original = work.cover || work.src;
+    if (src !== original) {
+      img.addEventListener('error', () => { img.src = original }, {once:true});
+    }
     if (work.focus) img.style.objectPosition = work.focus;
-    img.src = work.cover || work.src;
+    if (lazy) loadNear(img,src);
+    else img.src = src;
     return img;
   }
   function metadata(target, work) {
@@ -189,7 +228,7 @@
     const btn = projectButton(work,'film-tile' + (lead?' lead':'') + (feature?' feature':''));
     const picture = node('span','picture');
     if (work.ratio) picture.style.aspectRatio = work.ratio;
-    const img = createImage(work,!firstFilm);
+    const img = createImage(work,!firstFilm || (location.hash && !['#work','#films'].includes(location.hash)),cover(work));
     if (firstFilm) img.fetchPriority='high';
     const info = node('span','film-info');
     const title = node('strong');
@@ -248,7 +287,7 @@
     text.append(node('span','platform-label',work.platform),node('h3','',local(work.title)),
       node('p','brief',local(work.summary).replace('，','，\n')),actions);
     const shot = node('span','product-shot');
-    shot.append(createImage(work,true));
+    shot.append(createImage(work,true,cover(work)));
     wrap.append(text,shot);
     return wrap;
   }
@@ -256,7 +295,8 @@
     const btn = projectButton(work,'portrait-tile');
     const picture = node('span','picture');
     const item = work.gallery[0];
-    const img = createImage({...item,cover:null},true);
+    const img = createImage(item,true,innerWidth > 1600 ? item.src :
+      compact.matches && work.id !== 'rail' ? item.cover : fast(item.src,work.id==='rail'?1024:768));
     const title = node('span','portrait-title');
     title.append(node('strong','',local(work.title)),node('span','',amount(work)));
     picture.append(img);
@@ -273,6 +313,7 @@
     $('.summary').textContent = portraits.length+' '+t('sets')+' / '+total+' '+t('still');
   }
   function renderIndex() {
+    all('#grid img[data-src]').forEach(img=>nearby?.unobserve(img));
     $('#filters').replaceChildren(...['all','film','photo','ai'].map(key => {
       const b = node('button','',t(key));
       b.setAttribute('aria-pressed',key===filter);
@@ -281,8 +322,9 @@
     }));
     const rows = [...films,...portraits,...designs].filter(w=>filter==='all'||w.category===filter);
     $('#grid').replaceChildren(...rows.map(work => {
-      const b=projectButton(work,'index-item');
-      b.append(createImage(work,true),node('strong','',local(work.title)),node('span','',category(work)),node('span','',amount(work)));
+      const b=projectButton(work,isAlbum(work)?'index-item album':'index-item');
+      const src = isAlbum(work) ? work.gallery[0].src : work.cover;
+      b.append(createImage(work,true,fast(src,224)),node('strong','',local(work.title)),node('span','',category(work)),node('span','',amount(work)));
       return b;
     }));
   }
@@ -295,7 +337,7 @@
     cutIndex=i;
     const {title,work,src,stats,platform}=cuts[i];
     const caption=local(title);
-    $('#cut').src=src;
+    loadNear($('#cut'),compact.matches ? fast(src,768) : src);
     $('#cut').alt=caption;
     $('#cutName').textContent=caption;
     showStats($('#cutStats'),stats,platform);
@@ -309,7 +351,7 @@
     const rail=$('#cuts');
     rail.replaceChildren(...cuts.map(({title,src},i) => {
       const btn=node('button');
-      btn.append(createImage({src},true));
+      btn.append(createImage({src},true,fast(src,224)));
       btn.setAttribute('aria-label',local(title));
       btn.setAttribute('aria-controls','monitor cutStats');
       btn.onclick=()=>setCut(i);
@@ -325,7 +367,7 @@
     coverView.showModal();
   }
   const aboutPhoto=$('.about-photo img');
-  $('.about-photo').onclick=()=>enlargeImage(aboutPhoto.src,aboutPhoto.alt);
+  $('.about-photo').onclick=()=>enlargeImage(aboutPhoto.dataset.full,aboutPhoto.alt);
   $('#monitor').onclick = () => {
     const {work,src,title}=cuts[cutIndex];
     if (work) {
@@ -438,7 +480,7 @@
       const thumb = node('button','scene');
       const label = node('span');
       label.append(node('span','time',item.duration),node('strong','',local(item.title)));
-      thumb.append(createImage({src:item.cover,alt:''}),label);
+      thumb.append(createImage({src:fast(item.cover,224),alt:''}),label);
       thumb.onclick = () => {
         if (work !== item) {
           showProject(works.indexOf(item));
@@ -450,6 +492,20 @@
     }));
     markThumb(series.indexOf(work));
   }
+  let hlsLibrary;
+  function loadHls() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (!hlsLibrary) {
+      hlsLibrary = new Promise((resolve,reject) => {
+        const script = document.createElement('script');
+        script.src = './vendor/hls.light.min.js';
+        script.onload = () => window.Hls ? resolve(window.Hls) : reject();
+        script.onerror = reject;
+        document.head.append(script);
+      }).catch(error => { hlsLibrary = null; throw error });
+    }
+    return hlsLibrary;
+  }
   function renderFilm(work) {
     const media = $('#media');
     const video = playback = node('video');
@@ -458,7 +514,7 @@
     const retry = node('button','retry',t('retry'));
     retry.hidden = true;
     retry.onclick = () => { releaseMedia(); renderFilm(work); $('#media .play').click() };
-    video.poster = work.cover;
+    video.poster = cover(work);
     if (work.ratio) media.style.setProperty('--poster-ratio',work.ratio);
     else media.style.removeProperty('--poster-ratio');
     video.preload = 'none';
@@ -472,15 +528,17 @@
       retry.hidden = false;
     };
     video.onerror = fail;
-    let attached = false, requestedTime = 0;
+    const needsHls = work.stream && location.protocol !== 'file:' && !video.canPlayType('application/vnd.apple.mpegurl');
+    if (needsHls) loadHls().catch(() => {});
+    let attached = false, requestedTime = 0, waitingForHls = false;
     function attach() {
       if (attached) return;
       attached = true;
       if (!work.stream) video.src = location.protocol === 'file:' && work.offline ? work.offline : work.video;
       else if (location.protocol === 'file:') video.src = '../offline/' + work.id + '.mp4';
-      else if (video.canPlayType('application/vnd.apple.mpegurl')) video.src = work.stream;
+      else if (!needsHls) video.src = work.stream;
       else if (window.Hls?.isSupported()) {
-        hls = new Hls({maxBufferLength:24,backBufferLength:12,enableWorker:false});
+        hls = new Hls({startPosition:requestedTime,maxBufferLength:24,backBufferLength:12,enableWorker:false});
         hls.on(Hls.Events.ERROR, (_,data) => { if (data.fatal) fail() });
         hls.loadSource(work.stream);
         hls.attachMedia(video);
@@ -524,7 +582,23 @@
     }
     function playFrom(time) {
       requestedTime = time;
-      if (pending) return;
+      if (pending || waitingForHls) return;
+      if (needsHls && !window.Hls) {
+        waitingForHls = true;
+        play.hidden = true;
+        media.classList.add('loading');
+        loadHls().then(() => {
+          if (video !== playback) return;
+          waitingForHls = false;
+          media.classList.remove('loading');
+          playFrom(requestedTime);
+        }).catch(() => {
+          if (video !== playback) return;
+          media.classList.remove('loading');
+          fail();
+        });
+        return;
+      }
       attach();
       video.controls = true;
       play.hidden = true;
@@ -630,6 +704,11 @@
   });
 
   function renderText() {
+    nearby?.disconnect();
+    // Observe the whole row because some logos are cropped by their wrappers.
+    if (nearby) nearby.observe($('.brand-row'));
+    else all('.brand-row img[data-src]').forEach(reveal);
+    loadNear(aboutPhoto,compact.matches ? fast(aboutPhoto.dataset.full,800) : aboutPhoto.dataset.full);
     document.documentElement.lang = lang ? 'en' : 'zh-CN';
     document.title = profile.name + ' — ' + t('site');
     $('#language span').textContent = lang ? '中文' : 'EN';
@@ -670,6 +749,10 @@
   function syncURL() {
     const [route,id] = location.hash.slice(1).split('/');
     const oldIndex = inIndex;
+    if (oldIndex && route !== 'index') {
+      all('#grid img[data-src]').forEach(img=>nearby?.unobserve(img));
+      $('#grid').replaceChildren();
+    }
     inIndex = route === 'index';
     $('#work').hidden=inIndex;
     $('#index').hidden=!inIndex;
