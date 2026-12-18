@@ -24,6 +24,11 @@
     nextFrame:['下一张','Next photograph'],prevFrame:['上一张','Previous photograph'],
     zoom:['放大查看','Enlarge'], zoomOut:['恢复视图','Fit to screen'],
     retry:['重新载入视频','Reload video'], play:['播放','Play'],
+    quality:['播放画质','Quality'], light:['流畅','Lite'], full:['清晰','Higher quality'],
+    openBili:['去 B 站看原片','Watch on Bilibili'], openFile:['单独打开视频','Open video'],
+    slowBili:['加载较慢，可以点「去 B 站看原片」。','Loading slowly? Watch on Bilibili.'],
+    slowFile:['加载较慢，可以点「单独打开视频」。','Loading slowly? Open the video directly.'],
+    autoLight:['清晰版加载较慢，已切换到流畅版。','Switched to Lite for a smoother connection.'],
     prevSet:['上一组','Previous series'],nextSet:['下一组','Next series'],
     site:['影像作品集','Visual Portfolio'], details:['查看作品','View project'],
     tagline:['视频拍摄  /  后期剪辑  /  AI 设计','Video  /  Editing  /  AI Design'],
@@ -117,6 +122,7 @@
 
   let detail = -1, lastFocus, restoreY = null, filter = 'all', inIndex = false;
   let photoNumber = 0, hls, playback, activePreview = null, pending, bufferedURL, playFilmAt;
+  let bufferTimer;
   const byId = id => works.find(w => w.id === id);
   function ordered(cat) {
     const ids = {film:profile.films, photo:profile.portraits, ai:profile.design}[cat];
@@ -206,13 +212,17 @@
       if (platform) target.append(node('span','source-only',t(platform)));
       return;
     }
-    const original = node('a','original',t('original'));
+    const date = node('time','',statsDateLabel());
+    date.dateTime = profile.statsDate;
+    target.append(counts(stats),date);
+    if (target.id !== 'filmStats') target.append(biliLink(stats,t('original')));
+  }
+  function biliLink(stats,label) {
+    const original = node('a','original',label);
     original.href = 'https://www.bilibili.com/video/'+stats.bvid+'/';
     original.target = '_blank';
     original.rel = 'noopener noreferrer';
-    const date = node('time','',statsDateLabel());
-    date.dateTime = profile.statsDate;
-    target.append(counts(stats),date,original);
+    return original;
   }
   function setTitle(el,work) {
     const text = local(work.title);
@@ -388,19 +398,25 @@
 
   function releaseMedia() {
     stopPreview();
+    clearTimeout(bufferTimer);
+    bufferTimer = null;
+    $('#playOptions').hidden = $('#playStatus').hidden = true;
+    $('#playOptions').replaceChildren();
+    $('#playStatus').textContent = '';
     playFilmAt = null;
     pending?.abort();
     pending = null;
     if (bufferedURL) URL.revokeObjectURL(bufferedURL);
     bufferedURL = null;
-    hls?.destroy();
-    hls = null;
     if (playback) {
-      playback.onerror = playback.ontimeupdate = playback.onloadedmetadata = null;
-      playback.pause();
-      playback.removeAttribute('src');
-      playback.load();
+      const old = playback;
       playback = null;
+      old.onerror = old.ontimeupdate = old.onloadedmetadata = null;
+      hls?.destroy();
+      hls = null;
+      old.pause();
+      old.removeAttribute('src');
+      old.load();
     }
     $('#media').replaceChildren();
     $('#media').classList.remove('loading');
@@ -506,41 +522,121 @@
     }
     return hlsLibrary;
   }
-  function renderFilm(work) {
+  function renderFilm(work, quality = 'light') {
     const media = $('#media');
     const video = playback = node('video');
+    const choice = Boolean(work.light);
+    const lite = choice && quality === 'light';
+    const stream = lite ? null : work.stream;
+    const stats = profile.bilibili[work.id];
+    const status = $('#playStatus');
+    function message(key) {
+      if (playback !== video) return;
+      status.hidden = !key;
+      status.textContent = key ? t(key) : '';
+    }
+    function changeSource(next, automatic = false) {
+      if (playback !== video) return;
+      const time = video.ended ? 0 : video.currentTime || requestedTime;
+      const volume = video.volume, muted = video.muted, rate = video.playbackRate;
+      releaseMedia();
+      renderFilm(work,next);
+      playback.muted = muted;
+      playback.volume = volume;
+      playback.playbackRate = rate;
+      playFilmAt(time);
+      if (automatic) {
+        status.hidden = false;
+        status.textContent = t('autoLight');
+      }
+    }
+    if (choice) {
+      const options = $('#playOptions');
+      const group = node('div','quality');
+      group.setAttribute('role','group');
+      group.setAttribute('aria-label',t('quality'));
+      for (const key of ['light','full']) {
+        const b = node('button','',t(key));
+        b.dataset.quality = key;
+        b.setAttribute('aria-pressed',String(quality === key));
+        b.onclick = () => {
+          if (key === quality) return;
+          changeSource(key);
+          $('#playOptions [aria-pressed=true]')?.focus({preventScroll:true});
+        };
+        group.append(b);
+      }
+      const link = stats ? biliLink(stats,t('openBili')) : node('a','original',t('openFile'));
+      if (!stats) {
+        link.href = work.light;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
+      options.replaceChildren(group,link);
+      options.hidden = false;
+    }
     const play = node('button','play');
     play.setAttribute('aria-label',t('play') + ' · ' + local(work.title));
     const retry = node('button','retry',t('retry'));
     retry.hidden = true;
-    retry.onclick = () => { releaseMedia(); renderFilm(work); $('#media .play').click() };
+    retry.onclick = () => changeSource(quality);
     video.poster = cover(work);
     if (work.ratio) media.style.setProperty('--poster-ratio',work.ratio);
     else media.style.removeProperty('--poster-ratio');
     video.preload = 'none';
     video.loop = work.series === 'desks' && !reduced.matches;
     video.playsInline = true;
+    video.setAttribute('webkit-playsinline','');
     video.setAttribute('aria-label',local(work.title));
     media.append(video, play, retry);
     const fail = () => {
       if (video !== playback) return;
+      clearTimeout(bufferTimer);
+      bufferTimer = null;
+      media.classList.remove('loading');
+      if (choice && !lite) return changeSource('light',true);
+      if (choice) message(stats ? 'slowBili' : 'slowFile');
       play.hidden = true;
       retry.hidden = false;
     };
+    function buffering() {
+      if (video !== playback || !choice || !retry.hidden || bufferTimer) return;
+      media.classList.add('loading');
+      bufferTimer = setTimeout(() => {
+        bufferTimer = null;
+        if (video !== playback || video.ended) return;
+        if (!lite) changeSource('light',true);
+        else message(stats ? 'slowBili' : 'slowFile');
+      },lite ? 5000 : 9000);
+    }
+    function stopWaiting() {
+      if (video !== playback) return;
+      clearTimeout(bufferTimer);
+      bufferTimer = null;
+      media.classList.remove('loading');
+      message(null);
+    }
+    video.addEventListener('waiting',buffering);
+    video.addEventListener('playing',stopWaiting);
+    video.addEventListener('seeked',() => {
+      if (video.paused || video.readyState>=3) stopWaiting();
+    });
+    video.addEventListener('pause',stopWaiting);
     video.onerror = fail;
-    const needsHls = work.stream && location.protocol !== 'file:' && !video.canPlayType('application/vnd.apple.mpegurl');
+    const needsHls = stream && location.protocol !== 'file:' && !video.canPlayType('application/vnd.apple.mpegurl');
     if (needsHls) loadHls().catch(() => {});
     let attached = false, requestedTime = 0, waitingForHls = false;
     function attach() {
       if (attached) return;
       attached = true;
-      if (!work.stream) video.src = location.protocol === 'file:' && work.offline ? work.offline : work.video;
+      if (lite) video.src = work.light;
+      else if (!stream) video.src = location.protocol === 'file:' && work.offline ? work.offline : work.video;
       else if (location.protocol === 'file:') video.src = '../offline/' + work.id + '.mp4';
-      else if (!needsHls) video.src = work.stream;
+      else if (!needsHls) video.src = stream;
       else if (window.Hls?.isSupported()) {
         hls = new Hls({startPosition:requestedTime,maxBufferLength:24,backBufferLength:12,enableWorker:false});
         hls.on(Hls.Events.ERROR, (_,data) => { if (data.fatal) fail() });
-        hls.loadSource(work.stream);
+        hls.loadSource(stream);
         hls.attachMedia(video);
       } else fail();
     }
@@ -548,7 +644,7 @@
     // restores seeking for short MP4s without downloading either HLS feature.
     async function seek() {
       if (video !== playback) return;
-      if (requestedTime && !work.stream && !bufferedURL && location.protocol !== 'file:' &&
+      if (requestedTime && !choice && !stream && !bufferedURL && location.protocol !== 'file:' &&
           (!video.seekable.length || !video.seekable.end(0))) {
         if (pending) return;
         video.pause();
@@ -573,16 +669,20 @@
         }
         return;
       }
-      video.currentTime = requestedTime;
+      if (requestedTime || video.currentTime > .1) video.currentTime = requestedTime;
     }
     function start() {
       video.play().catch(e => {
-        if (e.name !== 'AbortError' && video === playback && retry.hidden) play.hidden = false;
+        if (e.name !== 'AbortError' && video === playback && retry.hidden) {
+          stopWaiting();
+          play.hidden = false;
+        }
       });
     }
     function playFrom(time) {
       requestedTime = time;
       if (pending || waitingForHls) return;
+      buffering();
       if (needsHls && !window.Hls) {
         waitingForHls = true;
         play.hidden = true;
@@ -600,6 +700,7 @@
         return;
       }
       attach();
+      if (playback !== video || !retry.hidden) return;
       video.controls = true;
       play.hidden = true;
       video.onloadedmetadata = () => {
@@ -607,6 +708,7 @@
         seek();
       };
       if (video.readyState) seek();
+      if (!video.paused && !video.seeking && video.readyState>=3) stopWaiting();
       if (!pending) start();
     }
     playFilmAt = playFrom;

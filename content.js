@@ -9,6 +9,7 @@
         time, title:[cn,en], src:'assets/stills/' + id + '-' + (i+1) + '.webp'
       })),
       video:'assets/film/' + id + '.mp4',
+      light:['outlet','ag1','court','days','pocket','rig'].includes(id) ? 'assets/mobile/'+id+'.mp4' : null,
       stream:['court','ag1','outlet'].includes(id) ? 'assets/film/' + id + '/stream.m3u8' : null
     }
   }
