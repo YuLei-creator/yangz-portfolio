@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f8f8f6">
+  <meta name="description" content="YANGZ · 影像作品集 · 视频、摄影、AI 设计与创作工具">
+  <title>YANGZ — 影像作品集</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./content.js"></script>
+  <script defer src="./vendor/hls.light.min.js"></script>
+  <script defer src="./site.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="spark" viewBox="0 0 64 64">
+      <g stroke="currentColor" stroke-width="8.5">
+        <path id="prongs" d="M32 0v64M0 32h64"/>
+        <use href="#prongs" transform="rotate(30 32 32)"/>
+        <use href="#prongs" transform="rotate(60 32 32)"/>
+      </g>
+    </symbol>
+    <symbol id="grid-icon" viewBox="0 0 20 20" fill="currentColor">
+      <path d="M1 1h8v8H1zm10 0h8v8h-8zM1 11h8v8H1zm10 0h8v8h-8z"/>
+    </symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="M15.5 4.5 8 12l7.5 7.5"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m4 4 16 16M20 4 4 20"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/>
+    </symbol>
+    <symbol id="views" viewBox="0 0 24 24">
+      <rect x="2" y="4" width="20" height="16" rx="4"/><path d="M10 9v6l5-3z" fill="currentColor" stroke-width="1"/>
+    </symbol>
+    <symbol id="comments" viewBox="0 0 24 24">
+      <path d="M21.5 11.2c0 4.4-4.2 8.1-9.5 8.1-1 0-2-.1-2.9-.4l-5.4 2 1.6-4.1a7.6 7.6 0 0 1-2.8-5.6C2.5 6.7 6.7 3 12 3s9.5 3.7 9.5 8.2Z"/>
+      <path d="M8 11h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.4"/>
+    </symbol>
+    <symbol id="screen" viewBox="0 0 24 24">
+      <path d="m7 2 3 3m7-3-3 3"/><rect x="2" y="6" width="20" height="15" rx="4"/>
+      <path d="M8 12v3m8-3v3"/>
+    </symbol>
+  </svg>
+  <header class="header">
+    <a href="#work" class="brand" data-label="home"><img src="./assets/mark.svg" width="60" height="36" alt="YZ"></a>
+    <nav id="nav">
+      <a href="#films" data-i="film"></a>
+      <a href="#portraits" data-i="photo"></a>
+      <a href="#ai" data-i="ai"></a>
+      <a href="#experience" data-i="experience"></a>
+      <a href="#about" data-i="about"></a>
+    </nav>
+    <div class="tools">
+      <a class="social-top" data-link="red" target="_blank" rel="noopener noreferrer"><span data-i="red"></span></a>
+      <button id="language" class="flex"><svg aria-hidden="true" class="icon"><use href="#globe"/></svg><span>EN</span></button>
+    </div>
+  </header>
+  <main id="work">
+    <div class="masthead wrap">
+      <div class="identity">
+        <h1 class="word">
+          <svg id="letters" viewBox="0 0 471 104" aria-hidden="true" fill="currentColor" fill-rule="evenodd">
+            <path d="M0 2h32l19 38L70 2h31L65 66v36H36V66z"/>
+            <path d="M68 102 103 2h35l35 100h-30l-5-17h-36l-5 17zm40-38h24l-12-40z"/>
+            <path d="M175 2h29l36 56V2h27v100h-29l-36-56v56h-27z"/>
+            <path d="M374 46v56h-19l-2-10q-11 12-31 12c-32 0-51-22-51-52s20-52 52-52c28 0 46 15 50 37h-29c-3-9-11-14-21-14-15 0-23 12-23 29s8 29 24 29c12 0 19-6 21-15h-23V46z"/>
+            <path d="M379 2h91v21l-53 56h54v23h-94V81l54-56h-52z"/>
+          </svg>
+          <span class="name"></span>
+          <svg class="spark" viewBox="0 0 64 64" aria-hidden="true"><use href="#spark"/></svg>
+        </h1>
+        <p id="tagline" data-i="tagline"></p>
+      </div>
+      <img class="camera" src="./assets/studio/camera.webp" width="860" height="430" alt="">
+    </div>
+    <section id="films" class="wrap work-section">
+      <div class="section-label">
+        <h2 data-i="films"></h2>
+        <span class="english" lang="en">Videos</span>
+        <a href="#index" class="index-link flex"><svg width="16" height="16" aria-hidden="true"><use href="#grid-icon"/></svg><span data-i="index"></span></a>
+      </div>
+      <div class="film-grid" id="filmGrid"></div>
+    </section>
+    <section id="portraits" class="wrap work-section">
+      <div class="section-label">
+        <h2 data-i="photos"></h2>
+        <span class="english" lang="en">Photography</span>
+        <span class="summary"></span>
+      </div>
+      <div class="photo-grid" id="photoGrid"></div>
+    </section>
+    <section id="ai" class="wrap work-section">
+      <div class="section-label">
+        <h2 data-i="ai"></h2>
+        <span class="english" lang="en">AI Design</span>
+        <span class="summary" data-i="designSummary"></span>
+      </div>
+      <div id="studyGrid"></div>
+      <div class="design-grid">
+        <div id="motionGrid"></div>
+        <div id="software"></div>
+      </div>
+    </section>
+    <section id="experience">
+      <div class="wrap">
+        <div class="section-label">
+          <h2 data-i="experience"></h2>
+          <span class="english" lang="en">Internship</span>
+        </div>
+        <div class="experience-layout">
+          <div class="role">
+            <div class="platform flex">
+              <svg class="icon" aria-hidden="true"><use href="#screen"/></svg>BILIBILI
+              <span class="role-name" data-i="job"></span>
+            </div>
+            <h3>麦橘<span>TEL</span></h3>
+            <p class="channel-motto" data-i="motto"></p>
+            <p class="job-desc" data-i="jobDesc"></p>
+            <a class="channel-link" data-link="bili" data-i="visitBili" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+          <div class="timeline">
+            <button id="monitor" aria-haspopup="dialog">
+              <img id="cut" loading="lazy" alt="" width="1600" height="900">
+              <span id="cutName"></span>
+              <span class="monitor-bar" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg>
+                <span id="cutDuration" hidden></span>
+              </span>
+            </button>
+            <div id="cuts" role="group" data-label="shots"></div>
+            <div id="cutStats" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </div>
+        <div class="partners">
+          <p data-i="promotion"></p>
+          <div class="brand-row" aria-hidden="true">
+            <img class="dji" src="assets/brands/dji.svg" alt="" loading="lazy">
+            <img class="insta" src="assets/brands/insta.svg" alt="" loading="lazy">
+            <img class="tcl" src="assets/brands/tcl.svg" alt="" loading="lazy">
+            <img class="zhiyun" src="assets/brands/zhiyun.svg" alt="" loading="lazy">
+            <img class="hollyland" src="assets/brands/hollyland.svg" alt="" loading="lazy">
+            <img class="smallrig" src="assets/brands/smallrig.svg" alt="" loading="lazy">
+            <span class="cuktech"><img src="assets/brands/cuktech.jpg" alt="" loading="lazy"></span>
+            <img class="anker" src="assets/brands/anker.svg" alt="" loading="lazy">
+            <span class="brand-end">
+              <img class="ugreen" src="assets/brands/ugreen.svg" alt="" loading="lazy">
+              <svg viewBox="0 0 44 10" fill="currentColor">
+                <circle cx="5" cy="5" r="4.5" opacity=".88"/>
+                <circle cx="22" cy="5" r="4.5" opacity=".6"/>
+                <circle cx="39" cy="5" r="4.5" opacity=".35"/>
+              </svg>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="about" class="wrap">
+      <div class="section-label">
+        <h2 data-i="aboutMe"></h2>
+        <span class="english" lang="en">About</span>
+        <a class="red-link" data-link="red" target="_blank" rel="noopener noreferrer">
+          <span class="red-mark" aria-hidden="true">小红书</span><span data-i="visitRed"></span>
+        </a>
+      </div>
+      <div class="about-layout">
+        <div class="about-copy">
+          <h3><span data-i="hi"></span> <span class="signature"><span class="name"></span><span class="period">.</span></span></h3>
+          <div class="bio">
+            <p data-i="bio"></p>
+            <p data-i="bioDaily"></p>
+          </div>
+          <p class="welcome">“<span data-i="welcome"></span>”</p>
+        </div>
+        <button class="about-photo" aria-haspopup="dialog">
+          <img src="./assets/studio/yangz.webp" width="2400" height="1800" loading="lazy" alt="">
+        </button>
+      </div>
+    </section>
+    <footer class="wrap">
+      <small>© <span class="name"></span></small>
+      <div class="footer-links">
+        <a data-link="bili" target="_blank" rel="noopener noreferrer" data-i="channel"></a>
+        <a data-link="red" target="_blank" rel="noopener noreferrer" data-i="red"></a>
+      </div>
+      <a class="top" href="#work" data-i="top"></a>
+    </footer>
+    <noscript>请开启 JavaScript 后浏览作品集。Please enable JavaScript to explore this portfolio.</noscript>
+  </main>
+  <section id="index" class="wrap" hidden>
+    <div class="section-label">
+      <h2 data-i="index"></h2>
+      <div id="filters"></div>
+    </div>
+    <div id="grid"></div>
+    <a class="return" href="#work" data-i="return"></a>
+  </section>
+  <dialog id="coverView">
+    <img id="coverImage" alt="">
+    <button class="round" data-label="close" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+  </dialog>
+  <dialog id="detail" aria-labelledby="projectTitle">
+    <div class="detail-head">
+      <div class="flex">
+        <span id="sectionTitle"></span>
+        <span id="detailCount"></span>
+      </div>
+      <div class="flex">
+        <button class="prev change"><svg class="icon"><use href="#left"/></svg><span></span></button>
+        <button class="next change"><span></span><svg class="icon"><use href="#left"/></svg></button>
+        <button id="close" class="round" data-label="close" autofocus><svg class="icon"><use href="#cross"/></svg></button>
+      </div>
+    </div>
+    <article class="viewer">
+      <div id="media"></div>
+      <div class="description">
+        <h1 id="projectTitle"></h1>
+        <p class="meta" id="details"></p>
+        <p id="note"></p>
+        <div id="filmStats" hidden></div>
+        <a id="launch" class="launch" data-i="visitApp" target="_blank" rel="noopener noreferrer" hidden></a>
+      </div>
+      <div class="picker">
+        <div class="picker-heading">
+          <h2 id="pickerTitle"></h2>
+          <div class="flex" id="flip">
+            <button class="round" id="prevPhoto" data-label="prevFrame"><svg class="icon"><use href="#left"/></svg></button>
+            <button class="round next-photo" id="nextPhoto" data-label="nextFrame"><svg class="icon"><use href="#left"/></svg></button>
+          </div>
+        </div>
+        <div id="gallery"></div>
+      </div>
+    </article>
+  </dialog>
+</body>
+</html>
