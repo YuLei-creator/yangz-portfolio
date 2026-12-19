@@ -47,6 +47,12 @@
     },
     // 百度网盘分享链接。folder 为整个合集，files 用下方的作品 ID 对应单片。
     pan:{folder:'https://pan.baidu.com/s/194igSzKJO_HoyM77LHTobg?pwd=cy3u',files:{}},
+    // 小红书单条笔记，按作品 ID 对应，保留完整分享参数。
+    xiaohongshu:{
+      pocket:'https://www.xiaohongshu.com/discovery/item/690209d70000000007032eca?source=webshare&xhsshare=pc_web&xsec_token=AB3s-GHY681oo7wiGBM7FtWW9WnpjmidOU-WA0TKbzDqw=&xsec_source=pc_share',
+      rig:'https://www.xiaohongshu.com/discovery/item/6964a060000000002203a3cb?source=webshare&xhsshare=pc_web&xsec_token=ABkfTyWA89UtN7z_barSYyNDj0ZMLrMk7XgHS3i0FgdEc=&xsec_source=pc_share',
+      days:'https://www.xiaohongshu.com/discovery/item/68fa6cef0000000007030c3a?source=webshare&xhsshare=pc_web&xsec_token=ABch2xSJbwWcX9FwzJCQ5Q-2EEKz0zh8D4kHX-1N5QTTo=&xsec_source=pc_share'
+    },
     // 这里是首页的编排顺序，未指定的新作品会追加在对应分区末尾。
     films:['outlet','pocket','rig','ag1','court','days'],
     design:['retro','tech','minimal','orbit','palette','transition','music','se'],

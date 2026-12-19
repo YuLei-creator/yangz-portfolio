@@ -25,11 +25,11 @@
     zoom:['放大查看','Enlarge'], zoomOut:['恢复视图','Fit to screen'],
     retry:['重新载入视频','Reload video'], play:['播放','Play'],
     quality:['播放画质','Quality'], light:['流畅','Lite'], full:['清晰','Higher quality'],
-    openFile:['单独打开视频','Open video'], goBili:['B 站观看','Bilibili'],
+    openFile:['单独打开视频','Open video'], goBili:['B 站观看','Bilibili'], goRed:['小红书观看','RedNote'],
     goPan:['百度网盘','Baidu Drive'], goFolder:['网盘合集','Baidu Drive'],
     collection:['百度网盘合集','Baidu Drive'], accessCode:['提取码','Code'],
     slowPan:['加载较慢，可以去百度网盘观看。','Loading slowly? Open in Baidu Drive.'],
-    slowBili:['加载较慢，可以点「B 站观看」。','Loading slowly? Watch on Bilibili.'],
+    slowPost:['加载较慢，可以点「{platform}」。','Loading slowly? Watch on {platform}.'],
     slowFile:['加载较慢，可以点「单独打开视频」。','Loading slowly? Open the video directly.'],
     autoLight:['清晰版加载较慢，已切换到流畅版。','Switched to Lite for a smoother connection.'],
     prevSet:['上一组','Previous series'],nextSet:['下一组','Next series'],
@@ -220,12 +220,21 @@
     target.append(counts(stats),date);
     if (target.id !== 'filmStats') target.append(biliLink(stats,t('original')));
   }
-  function biliLink(stats,label) {
+  function externalLink(href,label) {
     const original = node('a','original',label);
-    original.href = 'https://www.bilibili.com/video/'+stats.bvid+'/';
+    original.href = href;
     original.target = '_blank';
     original.rel = 'noopener noreferrer';
     return original;
+  }
+  function biliLink(stats,label) {
+    return externalLink('https://www.bilibili.com/video/'+stats.bvid+'/',label);
+  }
+  function filmPost(work) {
+    const stats = profile.bilibili[work.id];
+    if (stats) return biliLink(stats,t('goBili'));
+    const note = profile.xiaohongshu?.[work.id];
+    return note ? externalLink(note,t('goRed')) : null;
   }
   function panLink(work) {
     const single = work && profile.pan?.files?.[work.id];
@@ -234,11 +243,7 @@
     let url;
     try { url = new URL(share) } catch { return null }
     if (url.protocol !== 'https:' || url.hostname !== 'pan.baidu.com' || url.username || url.password || url.port) return null;
-    const link = node('a','original',t(single ? 'goPan' : 'goFolder'));
-    link.href = url.href;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    return link;
+    return externalLink(url.href,t(single ? 'goPan' : 'goFolder'));
   }
   function renderCollection() {
     $('#panCollection')?.remove();
@@ -262,8 +267,7 @@
     const card = node('article','film-entry');
     if (tile.classList.contains('lead')) card.classList.add('wide');
     card.append(tile);
-    const stats = profile.bilibili[work.id];
-    const link = stats ? biliLink(stats,t('goBili')) : panLink(work);
+    const link = filmPost(work) || panLink(work);
     if (link) {
       link.className = 'quick-view';
       link.setAttribute('aria-label',link.textContent+' · '+local(work.title));
@@ -577,12 +581,13 @@
     const pan = choice && panLink(work);
     const lite = choice && quality === 'light';
     const stream = lite ? null : work.stream;
-    const stats = profile.bilibili[work.id];
+    const post = choice && filmPost(work);
+    const slowHint = post ? t('slowPost').replace('{platform}',post.textContent) : t(pan ? 'slowPan' : 'slowFile');
     const status = $('#playStatus');
-    function message(key) {
+    function message(text) {
       if (playback !== video) return;
-      status.hidden = !key;
-      status.textContent = key ? t(key) : '';
+      status.hidden = !text;
+      status.textContent = text || '';
     }
     function changeSource(next, automatic = false) {
       if (playback !== video) return;
@@ -615,14 +620,10 @@
         };
         group.append(b);
       }
-      const link = stats ? biliLink(stats,t('goBili')) : pan || node('a','original',t('openFile'));
-      if (!stats && !pan) {
-        link.href = work.light;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-      }
-      options.replaceChildren(group,link);
-      if (stats && pan) options.append(pan);
+      options.replaceChildren(group);
+      if (post) options.append(post);
+      if (pan) options.append(pan);
+      if (!post && !pan) options.append(externalLink(work.light,t('openFile')));
       options.hidden = false;
     }
     const play = node('button','play');
@@ -645,7 +646,7 @@
       bufferTimer = null;
       media.classList.remove('loading');
       if (choice && !lite) return changeSource('light',true);
-      if (choice) message(stats ? 'slowBili' : pan ? 'slowPan' : 'slowFile');
+      if (choice) message(slowHint);
       play.hidden = true;
       retry.hidden = false;
     };
@@ -656,7 +657,7 @@
         bufferTimer = null;
         if (video !== playback || video.ended) return;
         if (!lite) changeSource('light',true);
-        else message(stats ? 'slowBili' : pan ? 'slowPan' : 'slowFile');
+        else message(slowHint);
       },lite ? 5000 : 9000);
     }
     function stopWaiting() {

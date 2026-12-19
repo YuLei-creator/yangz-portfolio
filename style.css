@@ -125,6 +125,10 @@ html[lang=en] .english {display:none}
 .quick-view:hover,.quick-view:focus-visible {background:var(--accent);color:white}
 @media(min-width:581px) {.film-entry:has(.feature) .quick-view {right:calc(38% + 12px)}}
 @media(max-width:580px) {.film-entry {width:100%}.quick-view {top:8px;right:8px;height:33px;font-size:.8rem;padding:0 12px}}
+/* Keep the lettering on the right edge of these covers visible. */
+:is([data-work="rig"],[data-work="days"]) + .quick-view {left:12px;right:auto}
+@media(min-width:581px) {[data-work="days"] + .quick-view {left:calc(36% + 12px)}}
+@media(max-width:580px) {:is([data-work="rig"],[data-work="days"]) + .quick-view {left:8px}}
 .film-tile.lead {grid-column:1/-1}
 .picture {display:block;position:relative;overflow:hidden;aspect-ratio:16/9;width:100%;background:#eaeae6;isolation:isolate}
 .picture img,.picture .preview {width:100%;height:100%;object-fit:cover;transition:scale .78s cubic-bezier(.2,.7,.2,1)}
