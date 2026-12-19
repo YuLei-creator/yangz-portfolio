@@ -25,8 +25,11 @@
     zoom:['放大查看','Enlarge'], zoomOut:['恢复视图','Fit to screen'],
     retry:['重新载入视频','Reload video'], play:['播放','Play'],
     quality:['播放画质','Quality'], light:['流畅','Lite'], full:['清晰','Higher quality'],
-    openBili:['去 B 站看原片','Watch on Bilibili'], openFile:['单独打开视频','Open video'],
-    slowBili:['加载较慢，可以点「去 B 站看原片」。','Loading slowly? Watch on Bilibili.'],
+    openFile:['单独打开视频','Open video'], goBili:['B 站观看','Bilibili'],
+    goPan:['百度网盘','Baidu Drive'], goFolder:['网盘合集','Baidu Drive'],
+    collection:['百度网盘合集','Baidu Drive'], accessCode:['提取码','Code'],
+    slowPan:['加载较慢，可以去百度网盘观看。','Loading slowly? Open in Baidu Drive.'],
+    slowBili:['加载较慢，可以点「B 站观看」。','Loading slowly? Watch on Bilibili.'],
     slowFile:['加载较慢，可以点「单独打开视频」。','Loading slowly? Open the video directly.'],
     autoLight:['清晰版加载较慢，已切换到流畅版。','Switched to Lite for a smoother connection.'],
     prevSet:['上一组','Previous series'],nextSet:['下一组','Next series'],
@@ -224,6 +227,50 @@
     original.rel = 'noopener noreferrer';
     return original;
   }
+  function panLink(work) {
+    const single = work && profile.pan?.files?.[work.id];
+    const share = single || profile.pan?.folder;
+    if (!share) return null;
+    let url;
+    try { url = new URL(share) } catch { return null }
+    if (url.protocol !== 'https:' || url.hostname !== 'pan.baidu.com' || url.username || url.password || url.port) return null;
+    const link = node('a','original',t(single ? 'goPan' : 'goFolder'));
+    link.href = url.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+  }
+  function renderCollection() {
+    $('#panCollection')?.remove();
+    const folder = panLink();
+    if (!folder) return;
+    const group = node('div');
+    group.id = 'panCollection';
+    folder.className = 'collection-link';
+    folder.textContent = t('collection');
+    group.append(folder);
+    const code = new URL(folder.href).searchParams.get('pwd');
+    if (code) {
+      const hint = node('small','',t('accessCode')+' ');
+      hint.append(node('code','',code));
+      group.append(hint);
+    }
+    $('#films .index-link').before(group);
+  }
+  function filmEntry(work,i) {
+    const tile = filmTile(work,i);
+    const card = node('article','film-entry');
+    if (tile.classList.contains('lead')) card.classList.add('wide');
+    card.append(tile);
+    const stats = profile.bilibili[work.id];
+    const link = stats ? biliLink(stats,t('goBili')) : panLink(work);
+    if (link) {
+      link.className = 'quick-view';
+      link.setAttribute('aria-label',link.textContent+' · '+local(work.title));
+      card.append(link);
+    }
+    return card;
+  }
   function setTitle(el,work) {
     const text = local(work.title);
     if (!lang && work.id==='outlet') {
@@ -314,7 +361,8 @@
     return btn;
   }
   function renderPortfolio() {
-    $('#filmGrid').replaceChildren(...films.map(filmTile));
+    renderCollection();
+    $('#filmGrid').replaceChildren(...films.map(filmEntry));
     $('#photoGrid').replaceChildren(...portraits.map(portraitTile));
     $('#studyGrid').replaceChildren(...designs.filter(w=>w.layout==='study').map(filmTile));
     $('#motionGrid').replaceChildren(...designs.filter(w=>!isTool(w) && w.layout!=='study').map(filmTile));
@@ -526,6 +574,7 @@
     const media = $('#media');
     const video = playback = node('video');
     const choice = Boolean(work.light);
+    const pan = choice && panLink(work);
     const lite = choice && quality === 'light';
     const stream = lite ? null : work.stream;
     const stats = profile.bilibili[work.id];
@@ -566,13 +615,14 @@
         };
         group.append(b);
       }
-      const link = stats ? biliLink(stats,t('openBili')) : node('a','original',t('openFile'));
-      if (!stats) {
+      const link = stats ? biliLink(stats,t('goBili')) : pan || node('a','original',t('openFile'));
+      if (!stats && !pan) {
         link.href = work.light;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
       }
       options.replaceChildren(group,link);
+      if (stats && pan) options.append(pan);
       options.hidden = false;
     }
     const play = node('button','play');
@@ -595,7 +645,7 @@
       bufferTimer = null;
       media.classList.remove('loading');
       if (choice && !lite) return changeSource('light',true);
-      if (choice) message(stats ? 'slowBili' : 'slowFile');
+      if (choice) message(stats ? 'slowBili' : pan ? 'slowPan' : 'slowFile');
       play.hidden = true;
       retry.hidden = false;
     };
@@ -606,7 +656,7 @@
         bufferTimer = null;
         if (video !== playback || video.ended) return;
         if (!lite) changeSource('light',true);
-        else message(stats ? 'slowBili' : 'slowFile');
+        else message(stats ? 'slowBili' : pan ? 'slowPan' : 'slowFile');
       },lite ? 5000 : 9000);
     }
     function stopWaiting() {

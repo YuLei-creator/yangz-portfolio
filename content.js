@@ -45,6 +45,8 @@
       bili:'https://space.bilibili.com/285044195',
       red:'https://www.xiaohongshu.com/user/profile/64a307d6000000002a0343be'
     },
+    // 百度网盘分享链接。folder 为整个合集，files 用下方的作品 ID 对应单片。
+    pan:{folder:'https://pan.baidu.com/s/194igSzKJO_HoyM77LHTobg?pwd=cy3u',files:{}},
     // 这里是首页的编排顺序，未指定的新作品会追加在对应分区末尾。
     films:['outlet','pocket','rig','ag1','court','days'],
     design:['retro','tech','minimal','orbit','palette','transition','music','se'],

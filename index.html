@@ -109,18 +109,41 @@ html[lang=en] .english {display:none}
 .section-label .summary,.index-link {align-self:center;margin-left:auto;font-size:clamp(.9rem,1vw,1.2rem);font-weight:500}
 .section-label .summary {color:var(--quiet)}
 .index-link svg {width:16px}
+#panCollection {display:flex;align-self:center;align-items:center;gap:12px;margin-left:auto;white-space:nowrap;font-size:clamp(.9rem,1vw,1.2rem)}
+#panCollection + .index-link {margin-left:0}
+.collection-link {display:inline-flex;align-items:center;gap:.35em;font-weight:550;min-height:44px}
+.collection-link::after {content:"↗";color:var(--accent);font-size:1.2em}
+.collection-link:hover {color:#d03b0c}
+#panCollection small {color:var(--quiet);font-size:.88em}
+#panCollection code {font-family:var(--mono);color:var(--ink);user-select:all}
+@media(max-width:760px) {
+  #panCollection {font-size:.82rem;gap:7px}
+  .collection-link {min-height:36px}
+}
+@media(max-width:360px) {
+  #panCollection {flex-direction:column;gap:1px}
+  .collection-link {min-height:24px}
+}
 .film-grid,.photo-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:var(--gutter);row-gap:clamp(40px,3.8vw,96px);align-items:start}
 .film-tile,.portrait-tile {min-width:0;position:relative;display:block;text-align:left}
 /* Originals in the same row share a baseline, with their aspect ratios intact. */
 .film-grid {grid-template-columns:repeat(14,minmax(0,1fr))}
 @media(min-width:581px) {
-  .film-grid .film-tile:nth-child(2) {width:calc(100% + var(--gutter)/7)}
-  .film-grid .film-tile:nth-child(3) {margin-left:calc(var(--gutter)/7)}
+  .film-grid .film-entry:nth-child(2) {width:calc(100% + var(--gutter)/7)}
+  .film-grid .film-entry:nth-child(3) {margin-left:calc(var(--gutter)/7)}
   .lead strong span {display:block}
 }
 .film-tile {grid-column:span 7}
-.film-grid .film-tile:nth-child(2) {grid-column:span 6}
-.film-grid .film-tile:nth-child(3) {grid-column:span 8}
+.film-entry {position:relative;min-width:0;grid-column:span 7}
+.film-entry .film-tile {width:100%}
+.film-entry.wide {grid-column:1/-1}
+.film-entry:nth-child(2) {grid-column:span 6}
+.film-entry:nth-child(3) {grid-column:span 8}
+.quick-view {position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:8px;border:1px solid #fff5;color:white;background:#131312df;padding:0 14px;height:36px;border-radius:20px;font-size:.85rem;font-weight:550}
+.quick-view::after {content:"↗";line-height:1;font-size:1.05em}
+.quick-view:hover,.quick-view:focus-visible {background:var(--accent);color:white}
+@media(min-width:581px) {.film-entry:has(.feature) .quick-view {right:calc(38% + 12px)}}
+@media(max-width:580px) {.film-entry {width:100%}.quick-view {top:8px;right:8px;height:33px;font-size:.8rem;padding:0 12px}}
 .film-tile.lead {grid-column:1/-1}
 .picture {display:block;position:relative;overflow:hidden;aspect-ratio:16/9;width:100%;background:#eaeae6;isolation:isolate}
 .picture img,.picture .preview {width:100%;height:100%;object-fit:cover;transition:scale .78s cubic-bezier(.2,.7,.2,1)}
@@ -616,7 +639,7 @@ footer small {font:500 .9rem var(--mono)}
 }
 @media(max-width:365px) {
   .quality button {font-size:.8rem;padding:0 12px}
-  #playOptions .original {font-size:.8rem}
+  #playOptions .original {font-size:.8rem;gap:3px}
 }
 #projectTitle {font-size:clamp(1.875rem,2.7vw,4rem);font-weight:600;letter-spacing:-.02em;line-height:1.26;text-wrap:balance}
 #details {margin-top:14px}
@@ -1035,6 +1058,8 @@ footer small {font:500 .9rem var(--mono)}
       bili:'https://space.bilibili.com/285044195',
       red:'https://www.xiaohongshu.com/user/profile/64a307d6000000002a0343be'
     },
+    // 百度网盘分享链接。folder 为整个合集，files 用下方的作品 ID 对应单片。
+    pan:{folder:'https://pan.baidu.com/s/194igSzKJO_HoyM77LHTobg?pwd=cy3u',files:{}},
     // 这里是首页的编排顺序，未指定的新作品会追加在对应分区末尾。
     films:['outlet','pocket','rig','ag1','court','days'],
     design:['retro','tech','minimal','orbit','palette','transition','music','se'],
@@ -1153,8 +1178,11 @@ footer small {font:500 .9rem var(--mono)}
     zoom:['放大查看','Enlarge'], zoomOut:['恢复视图','Fit to screen'],
     retry:['重新载入视频','Reload video'], play:['播放','Play'],
     quality:['播放画质','Quality'], light:['流畅','Lite'], full:['清晰','Higher quality'],
-    openBili:['去 B 站看原片','Watch on Bilibili'], openFile:['单独打开视频','Open video'],
-    slowBili:['加载较慢，可以点「去 B 站看原片」。','Loading slowly? Watch on Bilibili.'],
+    openFile:['单独打开视频','Open video'], goBili:['B 站观看','Bilibili'],
+    goPan:['百度网盘','Baidu Drive'], goFolder:['网盘合集','Baidu Drive'],
+    collection:['百度网盘合集','Baidu Drive'], accessCode:['提取码','Code'],
+    slowPan:['加载较慢，可以去百度网盘观看。','Loading slowly? Open in Baidu Drive.'],
+    slowBili:['加载较慢，可以点「B 站观看」。','Loading slowly? Watch on Bilibili.'],
     slowFile:['加载较慢，可以点「单独打开视频」。','Loading slowly? Open the video directly.'],
     autoLight:['清晰版加载较慢，已切换到流畅版。','Switched to Lite for a smoother connection.'],
     prevSet:['上一组','Previous series'],nextSet:['下一组','Next series'],
@@ -1352,6 +1380,50 @@ footer small {font:500 .9rem var(--mono)}
     original.rel = 'noopener noreferrer';
     return original;
   }
+  function panLink(work) {
+    const single = work && profile.pan?.files?.[work.id];
+    const share = single || profile.pan?.folder;
+    if (!share) return null;
+    let url;
+    try { url = new URL(share) } catch { return null }
+    if (url.protocol !== 'https:' || url.hostname !== 'pan.baidu.com' || url.username || url.password || url.port) return null;
+    const link = node('a','original',t(single ? 'goPan' : 'goFolder'));
+    link.href = url.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+  }
+  function renderCollection() {
+    $('#panCollection')?.remove();
+    const folder = panLink();
+    if (!folder) return;
+    const group = node('div');
+    group.id = 'panCollection';
+    folder.className = 'collection-link';
+    folder.textContent = t('collection');
+    group.append(folder);
+    const code = new URL(folder.href).searchParams.get('pwd');
+    if (code) {
+      const hint = node('small','',t('accessCode')+' ');
+      hint.append(node('code','',code));
+      group.append(hint);
+    }
+    $('#films .index-link').before(group);
+  }
+  function filmEntry(work,i) {
+    const tile = filmTile(work,i);
+    const card = node('article','film-entry');
+    if (tile.classList.contains('lead')) card.classList.add('wide');
+    card.append(tile);
+    const stats = profile.bilibili[work.id];
+    const link = stats ? biliLink(stats,t('goBili')) : panLink(work);
+    if (link) {
+      link.className = 'quick-view';
+      link.setAttribute('aria-label',link.textContent+' · '+local(work.title));
+      card.append(link);
+    }
+    return card;
+  }
   function setTitle(el,work) {
     const text = local(work.title);
     if (!lang && work.id==='outlet') {
@@ -1442,7 +1514,8 @@ footer small {font:500 .9rem var(--mono)}
     return btn;
   }
   function renderPortfolio() {
-    $('#filmGrid').replaceChildren(...films.map(filmTile));
+    renderCollection();
+    $('#filmGrid').replaceChildren(...films.map(filmEntry));
     $('#photoGrid').replaceChildren(...portraits.map(portraitTile));
     $('#studyGrid').replaceChildren(...designs.filter(w=>w.layout==='study').map(filmTile));
     $('#motionGrid').replaceChildren(...designs.filter(w=>!isTool(w) && w.layout!=='study').map(filmTile));
@@ -1654,6 +1727,7 @@ footer small {font:500 .9rem var(--mono)}
     const media = $('#media');
     const video = playback = node('video');
     const choice = Boolean(work.light);
+    const pan = choice && panLink(work);
     const lite = choice && quality === 'light';
     const stream = lite ? null : work.stream;
     const stats = profile.bilibili[work.id];
@@ -1694,13 +1768,14 @@ footer small {font:500 .9rem var(--mono)}
         };
         group.append(b);
       }
-      const link = stats ? biliLink(stats,t('openBili')) : node('a','original',t('openFile'));
-      if (!stats) {
+      const link = stats ? biliLink(stats,t('goBili')) : pan || node('a','original',t('openFile'));
+      if (!stats && !pan) {
         link.href = work.light;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
       }
       options.replaceChildren(group,link);
+      if (stats && pan) options.append(pan);
       options.hidden = false;
     }
     const play = node('button','play');
@@ -1723,7 +1798,7 @@ footer small {font:500 .9rem var(--mono)}
       bufferTimer = null;
       media.classList.remove('loading');
       if (choice && !lite) return changeSource('light',true);
-      if (choice) message(stats ? 'slowBili' : 'slowFile');
+      if (choice) message(stats ? 'slowBili' : pan ? 'slowPan' : 'slowFile');
       play.hidden = true;
       retry.hidden = false;
     };
@@ -1734,7 +1809,7 @@ footer small {font:500 .9rem var(--mono)}
         bufferTimer = null;
         if (video !== playback || video.ended) return;
         if (!lite) changeSource('light',true);
-        else message(stats ? 'slowBili' : 'slowFile');
+        else message(stats ? 'slowBili' : pan ? 'slowPan' : 'slowFile');
       },lite ? 5000 : 9000);
     }
     function stopWaiting() {
